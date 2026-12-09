@@ -115,6 +115,10 @@ footer{flex:none;text-align:center;font-size:12px;color:var(--mute);padding:6px 
 .breath.in .c{transform:scale(1.9);transition-duration:4s}
 .breath.out .c{transform:scale(1);transition-duration:6s}
 #bleft{font-size:14px;color:var(--mute);min-height:20px;margin:0 0 12px}
+.baff{min-height:44px;display:flex;align-items:center;justify-content:center;margin:8px 0 0;padding:0 8px;font-family:var(--serif);font-weight:400;font-size:23px;line-height:1.3;color:var(--gold);text-align:center;text-shadow:0 0 16px rgba(230,201,122,.35);max-width:92vw;opacity:0;transition:opacity .9s ease}
+.baff.show{opacity:1}
+.baff.dim{opacity:.72}
+@media (max-width:380px){.baff{font-size:20px}}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition-duration:.01s!important}
   .card .in,.tarot .in{transform:none!important}
@@ -122,6 +126,7 @@ footer{flex:none;text-align:center;font-size:12px;color:var(--mute);padding:6px 
   .card.flip .back,.tarot.flip .back{opacity:0}
   .breath .c{transition:opacity 1s,filter 1s!important;transform:scale(1.35)!important}
   .breath.in .c{opacity:1}.breath.out .c{opacity:.45}
+  .baff{transition:opacity .3s ease}
   #const .ln{stroke-dashoffset:1}#const .ln.on{stroke-dashoffset:0}
 }
 @media (max-height:700px){#aff{height:76px}#aff p{font-size:18px}.ov h1{font-size:28px}}
@@ -203,6 +208,7 @@ footer{flex:none;text-align:center;font-size:12px;color:var(--mute);padding:6px 
   <div class="wrap">
     <div class="gcard"><h2>Karta zahvalnosti</h2><p id="gtxt"></p></div>
     <div class="breath" id="breath"><div class="r"></div><div class="c"></div><div class="t" id="btxt">Spremna?</div></div>
+    <p class="baff" id="baff" aria-live="polite"></p>
     <p id="bleft"></p>
     <div class="row"><button class="btn ghost" id="bSkip">Preskoči disanje</button><button class="btn after" id="bNext">Sledeći nivo</button></div>
   </div>
@@ -454,21 +460,42 @@ function openTarot(){var tk=token,t=TAROT[lvl];$('cta').classList.remove('show')
 $('bGrat').addEventListener('click',openGrat);
 
 /* ---------- zahvalnost i disanje ---------- */
+var BAFF=[
+ ['Udišem mir','izdišem brigu'],
+ ['Udišem svetlost','izdišem umor'],
+ ['Udišem nežnost prema sebi','izdišem sumnju'],
+ ['Udišem tišinu','izdišem dnevne misli'],
+ ['Udišem poverenje','izdišem strah'],
+ ['Udišem zahvalnost','izdišem ono što mi ne treba'],
+ ['Udišem sigurnost','izdišem napetost'],
+ ['Udišem snagu','izdišem težinu dana'],
+ ['Udišem ljubav','izdišem sve što me sputava'],
+ ['Udišem pospanost','izdišem nemir'],
+ ['Udišem uspeh','izdišem žurbu'],
+ ['Udišem veru u svoj rad','izdišem brige o sutra']
+];
+var baffBag=[];
 var breathTok=0;
+function showBaff(t,cls){var el=$('baff');el.classList.remove('show');
+ setTimeout(function(){el.textContent=t;el.classList.remove('dim');if(cls)el.classList.add(cls);if(t)el.classList.add('show')},t?420:0)}
 function openGrat(){$('gtxt').textContent=GRAT[lvl];show('ovGrat');
  $('bNext').classList.remove('show');$('bSkip').style.display='';
  $('bNext').textContent=lvl>=PHASES.length-1?'Završi':'Sledeći nivo · '+PHASES[Math.min(lvl+1,7)].n;
- var my=++breathTok,cycles=3,br=$('breath');br.classList.remove('in','out');$('btxt').textContent='Spremna?';$('bleft').textContent='Udah 4 · izdah 6';
- function tick(sec,total,word,cb){var s=0;$('btxt').innerHTML=word+'<small>'+(total-s)+'</small>';
+ var my=++breathTok,cycles=3,br=$('breath');br.classList.remove('in','out');
+ if(baffBag.length<cycles)baffBag=shuffle(BAFF).concat(baffBag);
+ var picks=baffBag.splice(0,cycles);
+ $('btxt').textContent='Spremna?';$('bleft').textContent='Udah 4 · izdah 6';
+ $('baff').textContent='';$('baff').classList.remove('show');
+ function tick(total,word,cb){var s=0;$('btxt').innerHTML=word+'<small>'+(total-s)+'</small>';
   var iv=setInterval(function(){if(my!==breathTok){clearInterval(iv);return}s++;if(s>=total){clearInterval(iv);cb();return}$('btxt').innerHTML=word+'<small>'+(total-s)+'</small>'},1000)}
  function cycle(n){if(my!==breathTok)return;
-  if(n>=cycles){br.classList.remove('in','out');$('btxt').textContent='Mir';$('bleft').textContent='Lepo. Možeš dalje kad budeš spremna.';$('bNext').classList.add('show');$('bSkip').style.display='none';return}
+  if(n>=cycles){br.classList.remove('in','out');br.classList.add('fin');$('btxt').textContent='';$('baff').classList.remove('dim');$('baff').textContent='Mir je u meni.';$('baff').classList.add('show');$('bleft').textContent='Lepo. Možeš dalje kad budeš spremna.';$('bNext').classList.add('show');$('bSkip').style.display='none';return}
   $('bleft').textContent=(cycles-n)===1?'Još jedan dah':'Još '+(cycles-n)+' daha';
-  br.classList.remove('out');br.classList.add('in');
-  tick(1,4,'Udahni',function(){br.classList.remove('in');br.classList.add('out');
-   tick(1,6,'Izdahni',function(){cycle(n+1)})})}
- later(function(){cycle(0)},1200)}
-function nextLevel(){breathTok++;if(lvl>=PHASES.length-1){show('ovFin');return}startLevel(lvl+1)}
+  br.classList.remove('out');br.classList.add('in');showBaff(picks[n][0]);
+  tick(4,'Udahni',function(){if(my!==breathTok)return;br.classList.remove('in');br.classList.add('out');showBaff(picks[n][1],'dim');
+   tick(6,'Izdahni',function(){if(my!==breathTok)return;$('baff').classList.remove('show');cycle(n+1)})})}
+ later(function(){cycle(0)},1400)}
+function nextLevel(){breathTok++;$('baff').classList.remove('show');if(lvl>=PHASES.length-1){show('ovFin');return}startLevel(lvl+1)}
 $('bNext').addEventListener('click',nextLevel);
 $('bSkip').addEventListener('click',nextLevel);
 $('bAgain').addEventListener('click',function(){save.cur=0;persist();startLevel(0)});
@@ -501,7 +528,7 @@ function chimeBig(){[0,2,4,5].forEach(function(i,k){setTimeout(function(){tone(P
 /* ---------- start ---------- */
 renderLevels();
 layout();
-window.__sz={startLevel:startLevel,openTarot:openTarot};
+window.__sz={startLevel:startLevel,openTarot:openTarot,openGrat:openGrat};
 })();
 </script>
 </body>
